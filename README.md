@@ -6,7 +6,7 @@ Ritual Studio is a new, separate build of the Ritual trading discipline journal.
 
 ## Play
 
-- **Online:** https://jwal2417-byte.github.io/ritual-trade/
+- **Online:** https://jwal2417-byte.github.io/ritual-studio/
 - **Locally:** `npm install && npm run dev`
 
 ## Install
