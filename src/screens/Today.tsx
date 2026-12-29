@@ -150,6 +150,41 @@ function Hero({ rings, state }: { rings: RingsData; state: VibeState }) {
         <Rings values={[rings.mind, rings.routine, rings.control]} size={232} stroke={12}>
           <div className="relative grid place-items-center">
             <Orb vibe={state.vibe} size={138} />
+            {/* A tiny realistic cowboy hat riding the living orb. */}
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 180 100"
+              className="pointer-events-none absolute left-1/2 top-[2%] z-10 w-[112px] -translate-x-1/2 -rotate-[9deg] drop-shadow-[0_8px_7px_rgba(10,4,20,0.55)]"
+            >
+              <defs>
+                <linearGradient id="cowboy-leather" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stopColor="#b8793e" />
+                  <stop offset="0.28" stopColor="#8d5129" />
+                  <stop offset="0.68" stopColor="#60351d" />
+                  <stop offset="1" stopColor="#3b2117" />
+                </linearGradient>
+                <linearGradient id="hat-brim" x1="0" y1="0" x2="0.8" y2="1">
+                  <stop offset="0" stopColor="#c18a50" />
+                  <stop offset="0.25" stopColor="#87512e" />
+                  <stop offset="0.7" stopColor="#5a321f" />
+                  <stop offset="1" stopColor="#2e1b13" />
+                </linearGradient>
+                <linearGradient id="hat-band" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stopColor="#e1b36e" />
+                  <stop offset="0.5" stopColor="#a46a35" />
+                  <stop offset="1" stopColor="#6d3e20" />
+                </linearGradient>
+              </defs>
+              <path d="M13 66 C31 53 51 49 72 52 C103 47 133 53 167 68 C148 83 119 91 87 90 C54 90 28 81 13 66Z" fill="url(#hat-brim)" stroke="#382015" strokeWidth="3" />
+              <path d="M27 65 C44 58 59 56 76 58 C103 54 126 60 151 69" fill="none" stroke="#d2a06a" strokeWidth="2.2" opacity="0.72" />
+              <path d="M48 61 C45 45 48 25 65 13 C77 5 97 6 111 16 C124 26 128 44 125 61 C103 68 73 68 48 61Z" fill="url(#cowboy-leather)" stroke="#432719" strokeWidth="3" />
+              <path d="M66 14 C79 6 96 8 108 17 C99 28 98 39 103 59 C88 62 70 61 57 58 C63 42 63 26 66 14Z" fill="#c18a50" opacity="0.22" />
+              <path d="M49 58 C73 64 103 65 125 58 L127 67 C103 75 72 74 46 66Z" fill="url(#hat-band)" stroke="#4b2b1b" strokeWidth="2" />
+              <path d="M57 62 C77 68 102 68 119 62" fill="none" stroke="#f0c987" strokeWidth="1.8" strokeDasharray="3 4" opacity="0.9" />
+              <path d="M66 17 C75 12 91 12 102 18" fill="none" stroke="#e2b17a" strokeWidth="2" strokeLinecap="round" opacity="0.7" />
+              <path d="M14 66 C40 77 65 83 89 82 C119 81 145 73 166 68" fill="none" stroke="#2d1a11" strokeWidth="2.5" opacity="0.65" />
+              <ellipse cx="87" cy="64" rx="39" ry="6" fill="#170d0a" opacity="0.18" />
+            </svg>
             <div className="absolute inset-0 grid place-content-center text-center text-white [text-shadow:0_2px_14px_rgb(30_0_40/0.65)]">
               <span className="font-display text-5xl font-extrabold leading-none tracking-tighter tabular-nums">
                 <CountUp value={rings.score} />
