@@ -23,7 +23,7 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE && (k.startsWith("ritual-studio-") || k.startsWith("rprotocol-"))).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE && (k.startsWith("ritual-studio-"))).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
