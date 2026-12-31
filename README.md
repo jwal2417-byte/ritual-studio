@@ -14,7 +14,7 @@ Ritual Studio is a new, separate build of the Ritual trading discipline journal.
 This is a Progressive Web App. On most phones and desktops:
 
 - **Chrome / Edge / Android:** tap the **Install** icon in the address bar
-- **Safari on iOS:** tap **Share → Add to Home Screen`
+- **Safari on iOS:** tap **Share → Add to Home Screen**
 - **Firefox:** menu → **Install**
 
 Once installed, it runs offline for the core workflow: rules, Gate, journal, stats and any saved news snapshot.
@@ -41,7 +41,7 @@ npm run test        # run tests
 npm run build       # outputs dist/
 ```
 
-Deploy `dist/` (or `docs/` for GitHub Pages) as a static site.
+Deploy `dist/` as a static site.
 
 ## License
 
