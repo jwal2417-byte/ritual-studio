@@ -38,6 +38,7 @@ export function MiniOrb({
   color,
   className,
   onClick,
+  still: keepInPlace = false,
 }: {
   size?: number;
   done?: boolean;
@@ -49,6 +50,12 @@ export function MiniOrb({
   color?: string;
   className?: string;
   onClick?: () => void;
+  /**
+   * Keep the orb in its box: it still breathes and wags, but never hops
+   * out. Use this wherever the orb sits inside a tight grid — a hopping
+   * orb would wander into its neighbours.
+   */
+  still?: boolean;
 }) {
   const ref = useRef<HTMLElement | null>(null);
   const wolf = useRef<Puppy | null>(null);
@@ -56,6 +63,8 @@ export function MiniOrb({
   const [spark, setSpark] = useState(0);
   const alive = useRef({ done, calm });
   alive.current = { done, calm };
+  const stayPut = useRef(keepInPlace);
+  stayPut.current = keepInPlace;
   const burstCount = useRef(0);
 
   if (!wolf.current) {
@@ -117,7 +126,7 @@ export function MiniOrb({
       }
 
       p.nextHop -= dt;
-      if (p.nextHop <= 0 && !p.air) {
+      if (p.nextHop <= 0 && !p.air && !stayPut.current) {
         const playful = p.mood === 2 || isDone;
         const power = isDone ? 1.25 + Math.random() * 0.35 : isCalm ? 0.5 + Math.random() * 0.2 : playful ? 0.9 + Math.random() * 0.5 : 0.65 + Math.random() * 0.35;
         const drift = (Math.random() - 0.5) * size * (isCalm ? 2.2 : 6);
@@ -170,6 +179,20 @@ export function MiniOrb({
       const sq = p.sq * 0.32;
       const sx = 1 + sq - stretch * 0.55;
       const sy = 1 - sq + stretch;
+
+      if (stayPut.current) {
+        /* A still orb never leaves its box: it breathes in place instead of
+           hopping, so a grid of them stays perfectly aligned. */
+        const beat = Math.sin(now / 620) * 0.5 + 0.5;
+        const breath = 1 + beat * 0.035;
+        const tilt = Math.sin(now / 900) * 2.2;
+        el.style.transform = `translate3d(0px, 0px, 0) scale(${breath.toFixed(3)}, ${(2 - breath).toFixed(3)}) rotate(${tilt.toFixed(2)}deg)`;
+        el.style.setProperty("--orb-lift", "0");
+        el.dataset.air = "false";
+        raf = requestAnimationFrame(step);
+        return;
+      }
+
       el.style.transform = `translate3d(${p.x.toFixed(2)}px, ${(-p.y).toFixed(2)}px, 0) scale(${sx.toFixed(3)}, ${sy.toFixed(3)}) rotate(${p.wag.toFixed(1)}deg)`;
       el.style.setProperty("--orb-lift", String(Math.min(1, p.y / (size * 1.7))));
       el.dataset.air = String(p.air);
@@ -198,10 +221,14 @@ export function MiniOrb({
     if (!done) return;
     const p = wolf.current!;
     p.mood = 2;
-    jump(1.3, (Math.random() - 0.5) * size * 3);
-    burst(4);
-    const t1 = setTimeout(() => jump(0.95, (Math.random() - 0.5) * size * 3), 320);
-    return () => clearTimeout(t1);
+    /* A still orb celebrates with a glow, not a leap out of its box. */
+    if (!stayPut.current) {
+      jump(1.3, (Math.random() - 0.5) * size * 3);
+      burst(4);
+      const t1 = setTimeout(() => jump(0.95, (Math.random() - 0.5) * size * 3), 320);
+      return () => clearTimeout(t1);
+    }
+    return;
   }, [done, size]);
 
   useEffect(() => {
@@ -214,7 +241,10 @@ export function MiniOrb({
   const bubbles = Array.from({ length: Math.min(4, burstCount.current) });
 
   return (
-    <span className="relative inline-grid place-items-center" style={{ width: size, height: size }}>
+    <span
+      className="relative inline-grid place-items-center"
+      style={{ width: size, height: size, aspectRatio: "1 / 1" }}
+    >
       <Tag
         ref={ref as never}
         {...(onClick
@@ -234,7 +264,7 @@ export function MiniOrb({
           setPressed(true);
           if (!wolf.current!.air) jump(0.65);
         }}
-        style={{ width: size, height: size, ...(color ? { background: `radial-gradient(circle at 33% 28%, #fff 0%, ${color} 34%, ${color} 60%, rgba(0,0,0,0.35) 100%)` } : null) }}
+        style={{ width: size, height: size, aspectRatio: "1 / 1", ...(color ? { background: `radial-gradient(circle at 33% 28%, #fff 0%, ${color} 34%, ${color} 60%, rgba(0,0,0,0.35) 100%)` } : null) }}
         className={cn(
           "orb orb-puppy",
           done && "is-done is-spark",

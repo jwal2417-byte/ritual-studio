@@ -29,13 +29,26 @@ export function CountUp({ value, format = (v) => String(Math.round(v)), duration
   return <>{format(shown)}</>;
 }
 
-const RING_COLORS: [string, string][] = [
-  ["#ffd76b", "#ff8a1f"],
-  ["#ff6cb0", "#9b6bff"],
-  ["#38e1ff", "#2ff0a8"],
+/**
+ * Ring colour stories. Each ring is a two-stop journey with a hot tip,
+ * so a filled arc reads like a filament burning from the start point.
+ * Mind = warm gold, Routine = magenta→violet, Control = cyan→mint.
+ */
+const RING_COLORS: { from: string; to: string; tip: string; glow: string }[] = [
+  { from: "#ffe9a8", to: "#ff8a1f", tip: "#fff3c4", glow: "#ffb340" },
+  { from: "#ffa8d8", to: "#8b5cf6", tip: "#ffd6f2", glow: "#c05cff" },
+  { from: "#a8f4ff", to: "#22e39c", tip: "#d8fbff", glow: "#3fe0c8" },
 ];
 
-/** Three concentric activity rings: mind, routine, control. */
+/**
+ * Three concentric activity rings: mind, routine, control.
+ *
+ * The orb stays dead centre — the rings are the halo around it, never
+ * the subject. Each arc is built from four stacked layers so it reads
+ * as a lit glass tube rather than a flat bar: a recessed track, a soft
+ * bloom behind the fill, the gradient itself, and a bright travelling
+ * cap that sits at the head of the arc.
+ */
 export function Rings({ values, size = 240, stroke = 13, children }: { values: [number, number, number]; size?: number; stroke?: number; children?: ReactNode }) {
   const id = useId().replace(/:/g, "");
   const [shown, setShown] = useState<[number, number, number]>([0, 0, 0]);
@@ -45,22 +58,68 @@ export function Rings({ values, size = 240, stroke = 13, children }: { values: [
     return () => cancelAnimationFrame(frame);
   }, [a, b, c]);
 
+  const gap = stroke + 4;
+
   return (
     <div className="relative shrink-0" style={{ width: size, height: size }}>
+      {/* Ambient bloom behind the whole assembly — brighter as rings close. */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-[-14%] rounded-full transition-opacity duration-700"
+        style={{
+          background: "radial-gradient(circle at 50% 50%, transparent 40%, rgba(170,140,255,0.09) 60%, transparent 78%)",
+          opacity: 0.4 + (Math.min(...shown.filter((n) => n > 0), 1) || 0) * 0.6,
+        }}
+      />
       <svg width={size} height={size} className="-rotate-90 overflow-visible" aria-hidden>
-        {RING_COLORS.map(([from, to], i) => {
-          const r = size / 2 - stroke / 2 - i * (stroke + 4);
+        {RING_COLORS.map((ring, i) => {
+          const r = size / 2 - stroke / 2 - i * gap;
           const length = 2 * Math.PI * r;
-          const v = Math.min(1, shown[i]);
+          const v = Math.min(1, Math.max(0, shown[i]));
+          const done = v >= 0.999;
+          // Where the arc currently ends, in degrees on the rotated circle.
+          const capAngle = v * 360 - 90;
+          const capR = r;
+          const capX = size / 2 + capR * Math.cos((capAngle * Math.PI) / 180);
+          const capY = size / 2 + capR * Math.sin((capAngle * Math.PI) / 180);
           return (
-            <g key={from}>
+            <g key={ring.from}>
               <defs>
                 <linearGradient id={`${id}-${i}`} x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0" stopColor={from} />
-                  <stop offset="1" stopColor={to} />
+                  <stop offset="0" stopColor={ring.from} />
+                  <stop offset="1" stopColor={ring.to} />
                 </linearGradient>
+                {/* The arc's own light, fading out from the start of the sweep. */}
+                <radialGradient id={`${id}-cap-${i}`}>
+                  <stop offset="0" stopColor={ring.tip} stopOpacity="0.95" />
+                  <stop offset="0.45" stopColor={ring.glow} stopOpacity="0.35" />
+                  <stop offset="1" stopColor={ring.glow} stopOpacity="0" />
+                </radialGradient>
               </defs>
-              <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={to} strokeOpacity="0.16" strokeWidth={stroke} />
+
+              {/* Recessed track: a neutral, barely-there groove. An empty
+                  ring must read as an empty channel — not as a muddy brown
+                  band, which is what a warm tint over a purple card gives. */}
+              <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#cdbfff" strokeOpacity="0.08" strokeWidth={stroke + 3} />
+              <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#cdbfff" strokeOpacity="0.09" strokeWidth={stroke} />
+
+              {/* Soft bloom under the fill — the light the arc casts on the card. */}
+              <circle
+                cx={size / 2}
+                cy={size / 2}
+                r={r}
+                fill="none"
+                stroke={ring.glow}
+                strokeOpacity={v > 0 ? 0.3 : 0}
+                strokeWidth={stroke + 8}
+                strokeLinecap="round"
+                strokeDasharray={length}
+                strokeDashoffset={length * (1 - v)}
+                style={{ transition: "stroke-dashoffset 1.3s cubic-bezier(0.16,1,0.3,1), stroke-opacity 0.4s" }}
+                filter="blur(5px)"
+              />
+
+              {/* The arc itself. */}
               <circle
                 cx={size / 2}
                 cy={size / 2}
@@ -72,8 +131,50 @@ export function Rings({ values, size = 240, stroke = 13, children }: { values: [
                 strokeDasharray={length}
                 strokeDashoffset={length * (1 - v)}
                 strokeOpacity={v > 0 ? 1 : 0}
-                style={{ transition: "stroke-dashoffset 1.3s cubic-bezier(0.16,1,0.3,1), stroke-opacity 0.3s", filter: `drop-shadow(0 0 ${v >= 1 ? 9 : 4}px ${to}99)` }}
+                style={{
+                  transition: "stroke-dashoffset 1.3s cubic-bezier(0.16,1,0.3,1), stroke-opacity 0.3s",
+                  filter: `drop-shadow(0 0 ${done ? 10 : 5}px ${ring.glow}${done ? "cc" : "88"})`,
+                }}
               />
+
+              {/* A soft sheen along the top of the tube — this is what makes
+                  the arc read as a lit glass rod instead of a flat bar. */}
+              {v > 0.02 && (
+                <circle
+                  cx={size / 2}
+                  cy={size / 2}
+                  r={r}
+                  fill="none"
+                  stroke="#ffffff"
+                  strokeOpacity={0.18}
+                  strokeWidth={stroke * 0.3}
+                  strokeLinecap="round"
+                  strokeDasharray={`${length * v * 0.1} ${length}`}
+                  strokeDashoffset={length * 0.025}
+                  style={{ transition: "stroke-dashoffset 1.3s cubic-bezier(0.16,1,0.3,1)", transform: "rotate(-58deg)", transformOrigin: "50% 50%" }}
+                />
+              )}
+
+              {/* Bright travelling cap at the head of the arc. */}
+              {v > 0.02 && v < 0.999 && (
+                <g style={{ transition: "opacity 0.3s" }}>
+                  <circle cx={capX} cy={capY} r={stroke * 0.95} fill={`url(#${id}-cap-${i})`} opacity={0.9} />
+                  <circle cx={capX} cy={capY} r={stroke * 0.26} fill={ring.tip} opacity={0.95} />
+                </g>
+              )}
+
+              {/* A ring that is fully closed gets a settled, brighter halo. */}
+              {done && (
+                <circle
+                  cx={size / 2}
+                  cy={size / 2}
+                  r={r + stroke / 2 + 1.5}
+                  fill="none"
+                  stroke={ring.tip}
+                  strokeOpacity={0.3}
+                  strokeWidth={1.5}
+                />
+              )}
             </g>
           );
         })}

@@ -235,7 +235,9 @@ function Lock({ profile, onDone }: { profile: Profile; onDone: () => void }) {
       <div className="mt-6 flex gap-3" aria-label={`${code.length} of ${length} digits entered`}>
         {Array.from({ length }, (_, i) => (
           <span key={i} className="relative grid h-6 w-6 place-items-center">
-            <MiniOrb size={i < code.length ? 22 : 18} tone={wrong ? "bad" : "warn"} calm={i >= code.length} done={i < code.length && !wrong} />
+            {/* still: these sit shoulder to shoulder, so they must not hop
+                into each other. */}
+            <MiniOrb size={i < code.length ? 22 : 18} tone={wrong ? "bad" : "warn"} calm={i >= code.length} done={i < code.length && !wrong} still />
           </span>
         ))}
       </div>

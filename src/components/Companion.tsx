@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { MOODS, type Mood } from "../lib/companionLife";
 import { cn } from "../utils/cn";
 
@@ -69,8 +69,40 @@ const ZS = [
 ];
 
 /**
+ * How each mood shapes the face. The eyes are the whole personality:
+ * a sleeping orb has closed lids, a happy one has bright arcs, a grumpy
+ * one has a flat stare, a curious one looks off to the side.
+ */
+export type Face = {
+  /** Eye shape: round, closed-lid, happy-arc, flat, or half-lidded. */
+  eye: "open" | "closed" | "happy" | "flat" | "half";
+  /** Pupil offset as a fraction of eye radius: -1..1 in each axis. */
+  pupil: [number, number];
+  /** Mouth: none, smile, small, wide, or a little frown. */
+  mouth: "none" | "smile" | "small" | "wide" | "frown";
+  /** Blush marks on the cheeks. */
+  blush: boolean;
+};
+
+const FACES: Record<Mood, Face> = {
+  calm: { eye: "open", pupil: [0, 0], mouth: "smile", blush: false },
+  curious: { eye: "open", pupil: [0.55, -0.18], mouth: "small", blush: false },
+  happy: { eye: "happy", pupil: [0, 0], mouth: "wide", blush: true },
+  grumpy: { eye: "flat", pupil: [0.12, 0.1], mouth: "frown", blush: false },
+  sleepy: { eye: "closed", pupil: [0, 0], mouth: "small", blush: true },
+  asleep: { eye: "closed", pupil: [0, 0], mouth: "none", blush: false },
+  excited: { eye: "open", pupil: [0, -0.15], mouth: "wide", blush: true },
+  chatty: { eye: "open", pupil: [0.18, 0], mouth: "smile", blush: false },
+  thinking: { eye: "half", pupil: [-0.4, -0.25], mouth: "small", blush: false },
+};
+
+/**
  * The companion: a small sun with a life of its own.
  * `mood` comes from its own state machine — never from the app's state.
+ *
+ * It behaves like a puppy: it hops, lands with a squish, wags, tracks
+ * your cursor with its eyes, springs toward the pointer when you come
+ * close, and breaks into a grin when you poke it.
  */
 export function Companion({
   mood,
@@ -88,9 +120,12 @@ export function Companion({
   stage?: 0 | 1 | 2 | 3;
 }) {
   const host = useRef<HTMLDivElement>(null);
+  const body = useRef<HTMLDivElement>(null);
+  const faceRef = useRef<HTMLDivElement>(null);
   const target = useRef(mood);
   target.current = mood;
-  const [c1, c2] = MOODS[mood].colors;
+  const [c1, c2, c3] = MOODS[mood].colors;
+  const [fallback, setFallback] = useState(false);
 
   useEffect(() => {
     const el = document.createElement("canvas");
@@ -101,6 +136,7 @@ export function Companion({
     const gl = el.getContext("webgl", { premultipliedAlpha: true, antialias: true });
     if (!gl) {
       el.remove();
+      setFallback(true);
       return;
     }
 
@@ -116,6 +152,7 @@ export function Companion({
     gl.linkProgram(program);
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
       el.remove();
+      setFallback(true);
       return;
     }
     gl.useProgram(program);
@@ -192,7 +229,161 @@ export function Companion({
     };
   }, [size]);
 
+  /* ── Playful body: hops, squashes, wags, and follows your cursor ────── */
+
+  useEffect(() => {
+    const el = body.current;
+    if (!el) return;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    type Pet = {
+      x: number;
+      y: number;
+      vx: number;
+      vy: number;
+      air: boolean;
+      wag: number;
+      sq: number;
+      nextHop: number;
+      lookX: number;
+      lookY: number;
+      grin: number;
+    };
+    const pet: Pet = {
+      x: 0,
+      y: 0,
+      vx: 0,
+      vy: 0,
+      air: false,
+      wag: 0,
+      sq: 0,
+      nextHop: 0.4 + Math.random() * 1.6,
+      lookX: 0,
+      lookY: 0,
+      grin: 0,
+    };
+
+    let raf = 0;
+    let last = performance.now();
+    let visible = true;
+    const scale = Math.max(0.55, size / 104);
+    const range = size * 0.26;
+
+    /* Track the pointer globally so the eyes can follow it anywhere. */
+    const pointer = { x: 0, y: 0 };
+    const onMove = (e: PointerEvent) => {
+      pointer.x = e.clientX;
+      pointer.y = e.clientY;
+    };
+    window.addEventListener("pointermove", onMove, { passive: true });
+
+    const step = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      const moodNow = MOODS[target.current];
+      const playful = moodNow.motion === "hop" || moodNow.motion === "bob" || moodNow.motion === "shake";
+      const dormant = moodNow.motion === "droop" && moodNow.speed < 0.4;
+
+      /* Where is the pointer, relative to us? */
+      let px = 0;
+      let py = 0;
+      let near = false;
+      const rect = el.getBoundingClientRect();
+      if (rect.width) {
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        const dx = pointer.x - cx;
+        const dy = pointer.y - cy;
+        const dist = Math.hypot(dx, dy);
+        px = dist ? dx / dist : 0;
+        py = dist ? dy / dist : 0;
+        near = dist < Math.max(220, size * 2.6);
+      }
+
+      /* Eyes follow the pointer; the body only turns part of the way. */
+      const eyeK = Math.min(1, dt * 7);
+      pet.lookX += (px * (near ? 1 : 0.45) - pet.lookX) * eyeK;
+      pet.lookY += (py * (near ? 1 : 0.4) - pet.lookY) * eyeK;
+
+      /* Hopping. Playful moods hop more, and it hops toward you when close. */
+      pet.nextHop -= dt;
+      if (pet.nextHop <= 0 && !pet.air && !dormant) {
+        const power = playful ? 0.9 + Math.random() * 0.55 : 0.5 + Math.random() * 0.3;
+        pet.air = true;
+        pet.vy = (150 + Math.random() * 90) * scale * power;
+        // Spring toward the pointer when it comes close.
+        const pull = near ? px * size * 0.5 : (Math.random() - 0.5) * size * 0.8;
+        pet.vx = pull;
+        pet.nextHop = playful ? 0.5 + Math.random() * 0.85 : 1.1 + Math.random() * 1.5;
+        pet.wag = (Math.random() - 0.5) * 22;
+      }
+
+      if (pet.air) {
+        pet.vy -= 900 * scale * dt;
+        pet.y += pet.vy * dt;
+        pet.x += pet.vx * dt;
+        if (pet.y <= 0) {
+          pet.y = 0;
+          pet.air = false;
+          pet.sq = Math.min(1, Math.abs(pet.vy) / 420 + 0.28);
+          pet.vy = 0;
+          pet.vx *= 0.25;
+          pet.wag = (Math.random() > 0.5 ? 1 : -1) * (8 + Math.random() * 14);
+        }
+      } else {
+        pet.x += pet.vx * dt;
+        pet.vx *= Math.pow(0.002, dt);
+        pet.x *= Math.pow(0.4, dt);
+      }
+      if (Math.abs(pet.x) > range) {
+        pet.x = Math.sign(pet.x) * range;
+        pet.vx *= -0.3;
+      }
+
+      pet.sq += (0 - pet.sq) * Math.min(1, dt * 9);
+      pet.wag += (0 - pet.wag) * Math.min(1, dt * 6);
+
+      const stretch = pet.air ? Math.min(0.3, Math.abs(pet.vy) / 900) : 0;
+      const sq = pet.sq * 0.3;
+      const sx = 1 + sq - stretch * 0.55;
+      const sy = 1 - sq + stretch;
+      el.style.transform = `translate3d(${pet.x.toFixed(2)}px, ${(-pet.y).toFixed(2)}px, 0) scale(${sx.toFixed(3)}, ${sy.toFixed(3)}) rotate(${pet.wag.toFixed(1)}deg)`;
+      el.style.setProperty("--orb-lift", String(Math.min(1, pet.y / (size * 1.7))));
+
+      /* The face is a separate layer so it can look around without the body turning. */
+      const face = faceRef.current;
+      if (face) {
+        face.style.transform = `translate3d(${(pet.lookX * size * 0.055).toFixed(2)}px, ${(pet.lookY * size * 0.045).toFixed(2)}px, 0)`;
+      }
+
+      raf = requestAnimationFrame(step);
+    };
+
+    const io = new IntersectionObserver(([entry]) => {
+      const was = visible;
+      visible = entry.isIntersecting;
+      if (visible && !was) {
+        last = performance.now();
+        raf = requestAnimationFrame(step);
+      } else if (!visible) {
+        cancelAnimationFrame(raf);
+      }
+    });
+    io.observe(el);
+    if (still) {
+      el.style.transform = "none";
+    } else {
+      raf = requestAnimationFrame(step);
+    }
+    return () => {
+      cancelAnimationFrame(raf);
+      io.disconnect();
+      window.removeEventListener("pointermove", onMove);
+    };
+  }, [size]);
+
   const look = MOODS[mood];
+  const face = FACES[mood];
 
   return (
     <div className={cn("relative", className)} style={{ width: size, height: size }} aria-hidden>
@@ -200,15 +391,36 @@ export function Companion({
         <div
           className="comp-glow pointer-events-none absolute inset-0 rounded-full"
           style={{
-            background: `radial-gradient(circle at 50% 50%, ${c1} 0%, ${c2} 42%, transparent 70%)`,
-            opacity: 0.34 + look.glow * 0.3,
-            filter: `blur(${Math.max(6, size * 0.16)}px)`,
-            transform: "scale(1.85)",
+            // The sphere only fills the middle of its quad, so the halo is
+            // drawn slightly inside the body and pushed out with a scale —
+            // otherwise the glow floods over the sphere and washes it out.
+            background: `radial-gradient(circle at 50% 50%, ${c1}00 0%, ${c1} 34%, ${c2}55 52%, transparent 68%)`,
+            opacity: 0.22 + look.glow * 0.2,
+            filter: `blur(${Math.max(6, size * 0.14)}px)`,
+            transform: "scale(1.18)",
           }}
         />
       )}
-      <div className={cn("comp-body comp-" + look.motion, "relative h-full w-full")} style={{ animationDuration: `${Math.max(1.4, 4.2 / look.speed).toFixed(2)}s` }}>
-        <div ref={host} className="h-full w-full" />
+      <div
+        ref={body}
+        className={cn("comp-body comp-" + look.motion, "relative h-full w-full")}
+        style={{ animationDuration: `${Math.max(1.4, 4.2 / look.speed).toFixed(2)}s` }}
+      >
+        {fallback ? (
+          /* No WebGL on this device: draw the same little sun with CSS so the
+             companion still has a body — it must never be a pair of eyes
+             floating in space. */
+          <div
+            className="comp-fallback absolute inset-0"
+            style={{
+              background: `radial-gradient(circle at 34% 30%, ${c1} 0%, ${c2} 34%, ${c3} 68%, #1a0b2e 100%)`,
+              boxShadow: `inset -3px -4px 9px rgba(20,8,40,0.5), inset 2px 2px 6px rgba(255,255,255,0.35), 0 0 ${Math.round(size * 0.16)}px ${c2}99, 0 0 ${Math.round(size * 0.34)}px ${c1}55`,
+            }}
+          />
+        ) : (
+          <div ref={host} className="h-full w-full" />
+        )}
+        {size >= 40 && <Face face={face} size={size} faceRef={faceRef} />}
       </div>
       {stage >= 1 && (
         <span
@@ -252,6 +464,91 @@ export function Companion({
             z
           </span>
         ))}
+    </div>
+  );
+}
+
+/**
+ * The face. It sits on the sun's surface and reacts to what the companion
+ * is feeling: round eyes that track you, a grin when it's happy, closed
+ * lids when it's dozing, and a flat stare when it's grumpy.
+ */
+function Face({ face, size, faceRef }: { face: Face; size: number; faceRef: React.RefObject<HTMLDivElement | null> }) {
+  const eyeR = size * 0.088;
+  const eyeY = size * 0.345;
+  const eyeDx = size * 0.125;
+  const stroke = Math.max(1.5, size * 0.026);
+  const dark = "rgba(46, 12, 62, 0.88)";
+
+  const eye = () => {
+    if (face.eye === "closed") {
+      return <path d={`M ${-eyeR * 0.9} 0 Q 0 ${eyeR * 0.85} ${eyeR * 0.9} 0`} stroke={dark} strokeWidth={stroke} fill="none" strokeLinecap="round" />;
+    }
+    if (face.eye === "happy") {
+      return <path d={`M ${-eyeR * 1.05} ${eyeR * 0.3} Q 0 ${-eyeR * 0.95} ${eyeR * 1.05} ${eyeR * 0.3}`} stroke={dark} strokeWidth={stroke} fill="none" strokeLinecap="round" />;
+    }
+    if (face.eye === "flat") {
+      return <rect x={-eyeR} y={-stroke * 0.5} width={eyeR * 2} height={stroke} rx={stroke * 0.5} fill={dark} />;
+    }
+    // Open eyes. "half" adds a heavy upper lid over a normal pupil.
+    const lid = face.eye === "half" ? eyeR * 0.55 : 0;
+    const px = face.pupil[0] * eyeR * 0.34;
+    const py = face.pupil[1] * eyeR * 0.3;
+    return (
+      <>
+        <ellipse cx={0} cy={0} rx={eyeR} ry={eyeR} fill="#fffaf2" />
+        <circle cx={px} cy={py} r={eyeR * 0.56} fill={dark} />
+        <circle cx={px - eyeR * 0.2} cy={py - eyeR * 0.24} r={eyeR * 0.2} fill="#fff" opacity={0.95} />
+        {lid > 0 && (
+          <path
+            d={`M ${-eyeR * 1.02} ${-eyeR * 0.18} A ${eyeR} ${eyeR} 0 0 1 ${eyeR * 1.02} ${-eyeR * 0.18} Z`}
+            fill="rgba(46,12,62,0.9)"
+            opacity={0.9}
+          />
+        )}
+      </>
+    );
+  };
+
+  const mouthY = size * 0.487;
+  const mouthW = size * 0.105;
+  const mouth = () => {
+    if (face.mouth === "none") return null;
+    if (face.mouth === "smile") {
+      return <path d={`M ${-mouthW * 0.8} ${-mouthW * 0.25} Q 0 ${mouthW * 0.85} ${mouthW * 0.8} ${-mouthW * 0.25}`} stroke={dark} strokeWidth={stroke} fill="none" strokeLinecap="round" />;
+    }
+    if (face.mouth === "small") {
+      return <path d={`M ${-mouthW * 0.45} 0 Q 0 ${mouthW * 0.55} ${mouthW * 0.45} 0`} stroke={dark} strokeWidth={stroke} fill="none" strokeLinecap="round" />;
+    }
+    if (face.mouth === "wide") {
+      return (
+        <path
+          d={`M ${-mouthW} ${-mouthW * 0.3} Q 0 ${mouthW * 1.25} ${mouthW} ${-mouthW * 0.3} Q 0 ${mouthW * 0.1} ${-mouthW} ${-mouthW * 0.3} Z`}
+          fill={dark}
+          opacity={0.9}
+        />
+      );
+    }
+    return <path d={`M ${-mouthW * 0.65} ${mouthW * 0.35} Q 0 ${-mouthW * 0.45} ${mouthW * 0.65} ${mouthW * 0.35}`} stroke={dark} strokeWidth={stroke} fill="none" strokeLinecap="round" />;
+  };
+
+  return (
+    <div
+      ref={faceRef}
+      className="comp-face pointer-events-none absolute inset-0"
+      style={{ willChange: "transform" }}
+    >
+      <svg viewBox={`0 0 ${size} ${size}`} className="h-full w-full" style={{ overflow: "visible" }}>
+        <g transform={`translate(${size / 2 - eyeDx}, ${eyeY})`}>{eye()}</g>
+        <g transform={`translate(${size / 2 + eyeDx}, ${eyeY})`}>{eye()}</g>
+        <g transform={`translate(${size / 2}, ${mouthY})`}>{mouth()}</g>
+        {face.blush && (
+          <>
+            <ellipse cx={size / 2 - size * 0.21} cy={eyeY + size * 0.085} rx={size * 0.045} ry={size * 0.028} fill="#ff6f9c" opacity={0.38} />
+            <ellipse cx={size / 2 + size * 0.21} cy={eyeY + size * 0.085} rx={size * 0.045} ry={size * 0.028} fill="#ff6f9c" opacity={0.38} />
+          </>
+        )}
+      </svg>
     </div>
   );
 }

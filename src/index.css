@@ -508,6 +508,18 @@
   transform-origin: 50% 62%;
   will-change: transform;
 }
+/* The CSS-only body, used when the device has no WebGL. It keeps the
+   companion a real sphere instead of a pair of eyes floating in space. */
+.comp-fallback {
+  position: absolute;
+  inset: 13%;
+  border-radius: 50%;
+  animation: comp-fallback-turn 24s linear infinite;
+}
+@keyframes comp-fallback-turn {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
 /* the companion can't sit still — a tiny wag under everything, and a squish on press */
 .comp-body:active {
   scale: 0.94 0.9;
@@ -547,18 +559,18 @@
 }
 .comp-glow {
   animation: comp-pulse 4.6s ease-in-out infinite;
-  will-change: opacity, transform;
+  will-change: opacity;
+  /* The keyframe only moves opacity — the size lives in the inline style,
+     otherwise the animation would override it and blow the glow up. */
 }
 
 @keyframes comp-pulse {
   0%,
   100% {
-    opacity: 0.72;
-    transform: scale(1.8);
+    opacity: 0.62;
   }
   50% {
     opacity: 1;
-    transform: scale(1.94);
   }
 }
 
@@ -887,14 +899,19 @@
   flex: none;
   border-radius: 50%;
   isolation: isolate;
-  /* the body: lit from inside, warm core, violet rim shadow */
+  /* Always a perfect circle: if a caller stretches one axis, the other
+     follows so the orb never turns into an egg. */
+  aspect-ratio: 1 / 1;
+  min-width: 0;
+  min-height: 0;
+  /* the body: a hot specular core, warm mid, saturated rim, deep violet shadow */
   background:
-    radial-gradient(circle at 33% 28%, #fff9e0 0%, #ffe27a 14%, #ffb045 34%, #ff7a2f 52%, #ff4f7a 72%, #b03ad6 90%, #6d28d9 100%);
+    radial-gradient(circle at 33% 28%, #fffdf2 0%, #ffe88f 11%, #ffc04f 29%, #ff8a22 47%, #ff4f7a 68%, #c238dd 88%, #7a1fc4 100%);
   box-shadow:
-    inset -3px -4px 8px rgba(45, 12, 95, 0.45),
-    inset 2px 2px 5px rgba(255, 250, 220, 0.55),
-    0 0 14px rgba(255, 145, 60, 0.65),
-    0 0 30px rgba(255, 90, 150, 0.28);
+    inset -3px -4px 9px rgba(45, 12, 95, 0.5),
+    inset 2px 2px 6px rgba(255, 252, 225, 0.6),
+    0 0 15px rgba(255, 150, 60, 0.7),
+    0 0 34px rgba(255, 85, 150, 0.32);
   transform-origin: 50% 100%;
   will-change: transform;
   cursor: pointer;
@@ -913,13 +930,14 @@
   z-index: 2;
 }
 
-/* the soft light it throws around itself, like the companion's glow */
+/* the soft light it throws around itself, like the companion's glow.
+   The colour follows the orb's own tone so the light never fights the body. */
 .orb::after {
   content: "";
   position: absolute;
   inset: -55%;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 160, 70, 0.45), rgba(255, 90, 150, 0.18) 45%, transparent 70%);
+  background: radial-gradient(circle, var(--orb-halo-a, rgba(255, 160, 70, 0.45)), var(--orb-halo-b, rgba(255, 90, 150, 0.18)) 45%, transparent 70%);
   filter: blur(2px);
   pointer-events: none;
   z-index: -1;
@@ -928,6 +946,20 @@
   animation: orb-halo 3.2s ease-in-out infinite;
   animation-delay: inherit;
 }
+
+/* Each tone carries its own light with it. */
+.orb.is-mind { --orb-halo-a: rgba(255, 175, 60, 0.5); --orb-halo-b: rgba(255, 70, 130, 0.2); }
+.orb.is-routine { --orb-halo-a: rgba(255, 90, 200, 0.5); --orb-halo-b: rgba(165, 70, 255, 0.2); }
+.orb.is-control { --orb-halo-a: rgba(60, 215, 245, 0.5); --orb-halo-b: rgba(40, 230, 170, 0.2); }
+.orb.is-done { --orb-halo-a: rgba(60, 230, 160, 0.5); --orb-halo-b: rgba(120, 220, 120, 0.2); }
+.orb.is-good { --orb-halo-a: rgba(50, 225, 155, 0.5); --orb-halo-b: rgba(60, 200, 130, 0.2); }
+.orb.is-bad { --orb-halo-a: rgba(255, 70, 110, 0.5); --orb-halo-b: rgba(230, 20, 70, 0.22); }
+.orb.is-violet { --orb-halo-a: rgba(160, 110, 255, 0.5); --orb-halo-b: rgba(130, 60, 240, 0.22); }
+.orb.is-ink { --orb-halo-a: rgba(110, 100, 220, 0.42); --orb-halo-b: rgba(70, 60, 170, 0.2); }
+.orb.is-muted { --orb-halo-a: rgba(160, 150, 195, 0.4); --orb-halo-b: rgba(120, 110, 160, 0.18); }
+.orb.is-ghost { --orb-halo-a: rgba(200, 175, 255, 0.48); --orb-halo-b: rgba(170, 140, 255, 0.2); }
+.orb.is-warn { --orb-halo-a: rgba(255, 175, 45, 0.5); --orb-halo-b: rgba(255, 130, 25, 0.2); }
+.orb.is-stop { --orb-halo-a: rgba(255, 55, 95, 0.55); --orb-halo-b: rgba(220, 0, 55, 0.25); }
 
 @keyframes orb-halo {
   0%, 100% { opacity: 0.55; transform: scale(1); }
@@ -956,20 +988,61 @@
 }
 
 /* ── tones: each circle can wear its own colour story ─────────────────── */
-.orb.is-mind { background: radial-gradient(circle at 33% 28%, #fff3c4 0%, #ffd76b 16%, #ffa53d 42%, #ff7a2f 62%, #e04a7a 86%, #a02bc9 100%); }
-.orb.is-routine { background: radial-gradient(circle at 33% 28%, #ffe3f2 0%, #ff8fc4 16%, #ff5c93 42%, #b76bff 66%, #7c3aed 100%); }
-.orb.is-control { background: radial-gradient(circle at 33% 28%, #dcfbff 0%, #56e5ff 18%, #22c8f5 44%, #2ff0a8 74%, #0f9f87 100%); }
-.orb.is-done { background: radial-gradient(circle at 33% 28%, #e2fff2 0%, #8dffd0 18%, #32e29b 46%, #10b981 74%, #067a55 100%); }
+/* Each orb is a little sun seen through glass: a hot specular core, a warm
+   mid-body, a saturated rim, and a deep shadow that grounds it. The colour
+   ramps below are deliberately deeper than the UI accents so a 16px orb
+   still reads as a jewel rather than a washed-out dot. */
+
+.orb.is-mind {
+  background: radial-gradient(circle at 33% 28%, #fffae0 0%, #ffe27a 13%, #ffb43c 36%, #ff7a18 58%, #e8456f 82%, #8f1f9e 100%);
+  box-shadow: inset -3px -4px 8px rgba(45, 12, 95, 0.45), inset 2px 2px 5px rgba(255, 250, 220, 0.55), 0 0 14px rgba(255, 150, 60, 0.7), 0 0 30px rgba(255, 80, 120, 0.35);
+}
+.orb.is-routine {
+  background: radial-gradient(circle at 33% 28%, #ffeef8 0%, #ff9ad4 13%, #ff4fa0 38%, #c44bff 64%, #7a2ce0 84%, #42107a 100%);
+  box-shadow: inset -3px -4px 8px rgba(45, 12, 95, 0.45), inset 2px 2px 5px rgba(255, 240, 250, 0.5), 0 0 14px rgba(255, 90, 200, 0.7), 0 0 30px rgba(170, 70, 255, 0.32);
+}
+.orb.is-control {
+  background: radial-gradient(circle at 33% 28%, #e6fdff 0%, #6feeff 14%, #22c6f5 38%, #23e8a6 66%, #0fa47f 86%, #055f56 100%);
+  box-shadow: inset -3px -4px 8px rgba(10, 40, 70, 0.45), inset 2px 2px 5px rgba(230, 255, 255, 0.5), 0 0 14px rgba(60, 220, 240, 0.7), 0 0 30px rgba(40, 230, 170, 0.32);
+}
+.orb.is-done {
+  background: radial-gradient(circle at 33% 28%, #e8fff4 0%, #7effc4 13%, #22dc8c 38%, #0aa76a 66%, #046b46 86%, #023a26 100%);
+  box-shadow: inset -3px -4px 8px rgba(6, 60, 40, 0.5), inset 2px 2px 5px rgba(230, 255, 240, 0.5), 0 0 16px rgba(60, 230, 160, 0.75), 0 0 34px rgba(40, 210, 140, 0.35);
+}
 .orb.is-locked { filter: saturate(0.35) brightness(0.8); cursor: pointer; }
-.orb.is-calm { filter: saturate(0.72) brightness(0.96); }
-.orb.is-good { background: radial-gradient(circle at 33% 28%, #e8fff6 0%, #7dffb8 16%, #1fcf8a 44%, #0b9c6a 72%, #046247 100%); }
-.orb.is-bad { background: radial-gradient(circle at 33% 28%, #ffe0e6 0%, #ff7a95 16%, #ff2d55 44%, #d4003c 72%, #7d0024 100%); }
-.orb.is-violet { background: radial-gradient(circle at 33% 28%, #f2e6ff 0%, #c49bff 16%, #8b5cf6 44%, #6d28d9 72%, #3b0e8c 100%); }
-.orb.is-ink { background: radial-gradient(circle at 33% 28%, #d9d2ff 0%, #8a7bd8 16%, #4b3e99 44%, #1e1650 72%, #0b0720 100%); }
-.orb.is-muted { background: radial-gradient(circle at 33% 28%, #ece6f5 0%, #b9aecb 18%, #877a9e 46%, #5b4f73 72%, #33284a 100%); }
-.orb.is-ghost { background: radial-gradient(circle at 33% 28%, #ffffff 0%, #f1eaff 18%, #d8c9ff 46%, #b39bff 72%, #8a6be8 100%); }
-.orb.is-warn { background: radial-gradient(circle at 33% 28%, #fff8d8 0%, #ffd84a 16%, #ff9f1c 44%, #e0641a 72%, #8a2e0c 100%); }
-.orb.is-stop { background: radial-gradient(circle at 33% 28%, #ffd6de 0%, #ff6b81 16%, #ff1744 44%, #b0002c 72%, #4d0013 100%); }
+.orb.is-calm { filter: saturate(0.78) brightness(0.98); }
+.orb.is-good {
+  background: radial-gradient(circle at 33% 28%, #eafff5 0%, #62ffb0 13%, #14c47e 38%, #06925e 66%, #036243 86%, #022f22 100%);
+  box-shadow: inset -3px -4px 8px rgba(6, 60, 40, 0.5), inset 2px 2px 5px rgba(230, 255, 240, 0.5), 0 0 14px rgba(50, 220, 150, 0.7), 0 0 30px rgba(30, 190, 120, 0.3);
+}
+.orb.is-bad {
+  background: radial-gradient(circle at 33% 28%, #ffdde4 0%, #ff6b8c 13%, #f52245 38%, #c00030 66%, #6d0019 86%, #3d000e 100%);
+  box-shadow: inset -3px -4px 8px rgba(60, 0, 20, 0.5), inset 2px 2px 5px rgba(255, 230, 240, 0.45), 0 0 14px rgba(255, 60, 100, 0.75), 0 0 30px rgba(220, 0, 60, 0.35);
+}
+.orb.is-violet {
+  background: radial-gradient(circle at 33% 28%, #f4ebff 0%, #c9a5ff 13%, #8b5cf6 36%, #6d28d9 62%, #4c0fa8 84%, #26075e 100%);
+  box-shadow: inset -3px -4px 8px rgba(30, 6, 70, 0.5), inset 2px 2px 5px rgba(240, 235, 255, 0.5), 0 0 14px rgba(150, 100, 255, 0.7), 0 0 30px rgba(120, 50, 230, 0.32);
+}
+.orb.is-ink {
+  background: radial-gradient(circle at 33% 28%, #e6e0ff 0%, #9184e8 13%, #4b3e99 38%, #241a58 66%, #100c30 86%, #05030f 100%);
+  box-shadow: inset -3px -4px 8px rgba(0, 0, 20, 0.6), inset 2px 2px 5px rgba(220, 215, 255, 0.4), 0 0 12px rgba(110, 100, 220, 0.55), 0 0 26px rgba(60, 50, 160, 0.28);
+}
+.orb.is-muted {
+  background: radial-gradient(circle at 33% 28%, #f4f0fa 0%, #c3b9d6 15%, #8d809f 40%, #5f5477 66%, #3b3050 86%, #1e1730 100%);
+  box-shadow: inset -3px -4px 8px rgba(20, 10, 40, 0.5), inset 2px 2px 5px rgba(250, 248, 255, 0.45), 0 0 10px rgba(150, 140, 190, 0.5), 0 0 22px rgba(110, 100, 150, 0.22);
+}
+.orb.is-ghost {
+  background: radial-gradient(circle at 33% 28%, #ffffff 0%, #f6f0ff 14%, #e0d2ff 38%, #bda3ff 66%, #9a7cf5 86%, #6d4fc4 100%);
+  box-shadow: inset -3px -4px 8px rgba(60, 30, 110, 0.35), inset 2px 2px 5px rgba(255, 255, 255, 0.75), 0 0 14px rgba(190, 160, 255, 0.65), 0 0 28px rgba(160, 120, 255, 0.28);
+}
+.orb.is-warn {
+  background: radial-gradient(circle at 33% 28%, #fffae0 0%, #ffdc48 13%, #ff9f14 38%, #e2620f 64%, #9c3708 86%, #571b02 100%);
+  box-shadow: inset -3px -4px 8px rgba(60, 25, 0, 0.5), inset 2px 2px 5px rgba(255, 250, 210, 0.55), 0 0 14px rgba(255, 170, 40, 0.72), 0 0 30px rgba(255, 120, 20, 0.3);
+}
+.orb.is-stop {
+  background: radial-gradient(circle at 33% 28%, #ffd2dc 0%, #ff5f7d 13%, #ef0d3c 38%, #a80026 66%, #67001a 86%, #380010 100%);
+  box-shadow: inset -3px -4px 8px rgba(50, 0, 12, 0.55), inset 2px 2px 5px rgba(255, 220, 228, 0.45), 0 0 16px rgba(255, 30, 70, 0.8), 0 0 34px rgba(220, 0, 50, 0.38);
+}
 
 /* ── states ────────────────────────────────────────────────────────────── */
 .orb.is-playing { animation: puppy-play 1.8s ease-in-out infinite; }
@@ -979,15 +1052,27 @@
   55% { transform: translateY(1px) rotate(5deg); }
 }
 .orb.is-done::before { inset: 10% 14% 50% 16%; }
-.orb.is-done::after { background: radial-gradient(circle, rgba(120, 255, 190, 0.55), rgba(255, 200, 90, 0.22) 45%, transparent 70%); }
+.orb.is-done::after { background: radial-gradient(circle, rgba(90, 245, 180, 0.55), rgba(255, 210, 100, 0.22) 45%, transparent 70%); }
 .orb.is-spark { animation: orb-glow 2.2s ease-in-out infinite; }
 /* playbook node — the big step orb: a sun with a dashed ring while unwritten */
-.orb.is-node { background: radial-gradient(circle at 33% 28%, #fff9e0 0%, #ffe27a 14%, #ffb045 34%, #ff7a2f 52%, #ff4f7a 72%, #b03ad6 90%, #6d28d9 100%); }
-.orb.is-node.is-wordless { background: radial-gradient(circle at 33% 28%, #fffdf2 0%, #ffe9a8 20%, #ffb35a 48%, #ff7a2f 74%, #d94a7a 100%); }
-.orb.is-node.is-locked { background: radial-gradient(circle at 33% 28%, #ece6f5 0%, #b9aecb 18%, #877a9e 46%, #5b4f73 72%, #33284a 100%); }
+.orb.is-node {
+  background: radial-gradient(circle at 33% 28%, #fffdf2 0%, #ffe88f 11%, #ffc04f 29%, #ff8a22 47%, #ff4f7a 68%, #c238dd 88%, #7a1fc4 100%);
+  box-shadow: inset -3px -4px 9px rgba(45, 12, 95, 0.5), inset 2px 2px 6px rgba(255, 252, 225, 0.6), 0 0 16px rgba(255, 150, 60, 0.72), 0 0 36px rgba(255, 85, 150, 0.34);
+}
+.orb.is-node.is-wordless {
+  background: radial-gradient(circle at 33% 28%, #fffef8 0%, #ffeeb4 17%, #ffbf62 42%, #ff8630 68%, #e0517f 88%, #a32a94 100%);
+  box-shadow: inset -3px -4px 9px rgba(70, 30, 70, 0.42), inset 2px 2px 6px rgba(255, 255, 245, 0.6), 0 0 14px rgba(255, 190, 90, 0.6), 0 0 30px rgba(255, 120, 100, 0.26);
+}
+.orb.is-node.is-locked {
+  background: radial-gradient(circle at 33% 28%, #f4f0fa 0%, #c3b9d6 15%, #8d809f 40%, #5f5477 66%, #3b3050 86%, #1e1730 100%);
+  box-shadow: inset -3px -4px 8px rgba(20, 10, 40, 0.5), inset 2px 2px 5px rgba(250, 248, 255, 0.4), 0 0 10px rgba(150, 140, 190, 0.45);
+}
 .orb.is-resting { animation: none; opacity: 0.85; }
 .orb.is-resting::after { animation-duration: 6s; opacity: 0.35; }
-.orb.is-node.is-done { background: radial-gradient(circle at 33% 28%, #e2fff2 0%, #8dffd0 18%, #32e29b 46%, #10b981 74%, #067a55 100%); }
+.orb.is-node.is-done {
+  background: radial-gradient(circle at 33% 28%, #e8fff4 0%, #7effc4 13%, #22dc8c 38%, #0aa76a 66%, #046b46 86%, #023a26 100%);
+  box-shadow: inset -3px -4px 8px rgba(6, 60, 40, 0.5), inset 2px 2px 5px rgba(230, 255, 240, 0.5), 0 0 18px rgba(60, 230, 160, 0.8), 0 0 38px rgba(40, 210, 140, 0.38);
+}
 
 /* tiny bubbles that pop above an orb when it is happy */
 .orb-bubble {

@@ -159,7 +159,7 @@ function Hero({ rings, state }: { rings: RingsData; state: VibeState }) {
         {legend.map((l) => (
           <li key={l.name} className="rounded-2xl bg-surface-2/70 px-2 py-2 text-center">
             <p className="flex items-center justify-center gap-1.5 text-xs font-bold">
-              <MiniOrb size={16} tone={l.tone} calm /> {l.name}
+              <MiniOrb size={16} tone={l.tone} calm still /> {l.name}
             </p>
             <p className="mt-0.5 text-[11px] tabular-nums text-muted">{l.note}</p>
           </li>

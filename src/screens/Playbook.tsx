@@ -164,14 +164,23 @@ function History() {
               className="animate-rise relative grid aspect-[3/4] place-items-center"
               style={{ ["--i" as string]: i / 5 }}
             >
-              <span className="relative grid h-full w-full max-w-[46px] place-items-center">
-                <MiniOrb
-                  size={32}
-                  tone={tone}
-                  calm={status === "rest" || status === "missed"}
-                  done={status === "full"}
-                  className="absolute inset-0 !h-full !w-full"
-                />
+              <span className="relative grid w-full max-w-[46px] place-items-center gap-1">
+                {/* The orb lives in its own square box so it stays a perfect
+                    circle and never stretches into the 3:4 cell. */}
+                <span className="relative grid aspect-square w-full place-items-center">
+                  <MiniOrb
+                    size={32}
+                    tone={tone}
+                    /* Only rest days are muted — a missed day must stay a
+                       clear, unmissable red rather than a faded one. */
+                    calm={status === "rest"}
+                    done={status === "full"}
+                    /* These sit in a tight grid: they breathe, they never
+                       hop out into the neighbouring day. */
+                    still
+                    className="absolute inset-0 !h-full !w-full"
+                  />
+                </span>
                 <span className={cn("pointer-events-none relative z-10 flex flex-col items-center text-[10px] font-bold leading-tight", status === "full" || status === "partial" ? "text-[#2a1000]" : "text-ink")}>
                   <span className="opacity-70">{d.toLocaleDateString([], { weekday: "narrow" })}</span>
                   <span className="text-sm tabular-nums">{d.getDate()}</span>

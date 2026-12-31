@@ -113,6 +113,7 @@ export default function App() {
   return (
     <>
       <Ambient />
+      {import.meta.env.DEV && window.location.hash === "#/orblab" ? null : (
       <ActionsProvider key={signedIn ? "in" : "out"} go={go}>
         {!signedIn ? (
           <SignIn onDone={unlock} />
@@ -136,6 +137,7 @@ export default function App() {
           </>
         )}
       </ActionsProvider>
+      )}
     </>
   );
 }

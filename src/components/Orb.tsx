@@ -2,12 +2,16 @@ import { useEffect, useRef, useState } from "react";
 import type { Vibe } from "../lib/discipline";
 import { cn } from "../utils/cn";
 
+/**
+ * Each vibe gets a three-stop colour journey: a hot core, a saturated mid
+ * and a deep rim. The ramps run from warm to cool as the trader cools off.
+ */
 const LOOKS: Record<Vibe, { colors: [string, string, string]; turbulence: number; speed: number }> = {
-  calm: { colors: ["#ffab1f", "#ff4f8b", "#6d4bff"], turbulence: 0.18, speed: 1 },
-  locked: { colors: ["#ffd23f", "#0fd990", "#2fb8ff"], turbulence: 0.1, speed: 0.8 },
-  heated: { colors: ["#ff6a13", "#ff0f66", "#ffbf00"], turbulence: 0.75, speed: 2.1 },
-  stop: { colors: ["#ff1744", "#6b0020", "#ff6a3d"], turbulence: 1, speed: 2.6 },
-  cooling: { colors: ["#22d3ee", "#4338ca", "#2dd4a7"], turbulence: 0.04, speed: 0.5 },
+  calm: { colors: ["#ffb648", "#ff6a3d", "#8b2fd6"], turbulence: 0.18, speed: 1 },
+  locked: { colors: ["#ffd94a", "#16d98a", "#2bb6ff"], turbulence: 0.1, speed: 0.8 },
+  heated: { colors: ["#ff8a1c", "#ff0f66", "#ffcf3a"], turbulence: 0.75, speed: 2.1 },
+  stop: { colors: ["#ff2d55", "#6b0020", "#ff7a3d"], turbulence: 1, speed: 2.6 },
+  cooling: { colors: ["#3ad9f5", "#3b3fd4", "#22c9a0"], turbulence: 0.04, speed: 0.5 },
 };
 
 const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
@@ -214,10 +218,21 @@ export function Orb({
         />
       )}
       {fallback && (
+        /* No WebGL: a layered CSS sphere instead. The colour wheel repeats
+           its first stop so the conic seam disappears, and a radial shade on
+           top gives it the same lit-from-inside volume as the real thing. */
         <div
           className="absolute inset-[12%] animate-float rounded-full"
-          style={{ background: `radial-gradient(circle at 32% 28%, #fff8, transparent 30%), conic-gradient(from 210deg, ${c1}, ${c2}, ${c3}, ${c1})`, boxShadow: `0 0 60px ${c2}88` }}
-        />
+          style={{
+            background: `radial-gradient(circle at 32% 28%, #fff9, transparent 32%), conic-gradient(from 210deg, ${c1}, ${c2}, ${c3}, ${c1}, ${c1})`,
+            boxShadow: `inset -6px -8px 18px rgba(20,6,50,0.45), inset 4px 4px 12px rgba(255,250,230,0.45), 0 0 60px ${c2}88`,
+          }}
+        >
+          <div
+            className="absolute inset-0 rounded-full"
+            style={{ background: `radial-gradient(circle at 50% 50%, transparent 42%, ${c3}55 78%, ${c3}aa 100%)` }}
+          />
+        </div>
       )}
       <div ref={host} className="relative h-full w-full" />
     </div>
