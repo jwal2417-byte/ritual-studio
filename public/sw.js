@@ -1,5 +1,5 @@
 // Ritual Studio service worker: the whole app is one HTML file, so offline support is small.
-const CACHE = "ritual-studio-v1";
+const CACHE = "ritual-studio-v2";
 const SHELL = [
   "./",
   "./manifest.webmanifest",
