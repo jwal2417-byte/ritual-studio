@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
-import { Newspaper } from "lucide-react";
+import { BookOpen, ChartLine, Command, Crosshair, Flame, Lock, Moon, Newspaper, NotebookPen, Search, Settings2, Sun, Volume2, VolumeX } from "lucide-react";
 import { useOnline } from "./actions";
-import { BookOpen, ChartLine, Command, Crosshair, Flame, Lock, Moon, NotebookPen, Search, Settings2, Sun, Volume2, VolumeX } from "lucide-react";
 import { ringsFor, vibeFor } from "../lib/discipline";
 import { exportBackup } from "../lib/files";
 import { chainStreak, computeXP, rankFor } from "../lib/protocol";
@@ -10,6 +9,7 @@ import type { Tab } from "../types";
 import { cn } from "../utils/cn";
 import { useActions } from "./actions";
 import { Logo } from "./Logo";
+import { MiniOrb } from "./MiniOrb";
 
 const NAV: { id: Tab; label: string; icon: typeof Crosshair }[] = [
   { id: "today", label: "Today", icon: Crosshair },
@@ -62,7 +62,7 @@ export function Shell({ tab, go, onLock, children }: { tab: Tab; go: (t: Tab) =>
       <aside className="glass fixed bottom-3 left-3 top-3 z-40 hidden w-64 flex-col rounded-[32px] p-3 lg:flex">
         <div className="flex items-center gap-3 px-2 py-2">
           <Logo className="h-10 w-10 drop-shadow-[0_6px_16px_rgb(255_100_60/0.5)]" />
-          <span className="font-display text-xl font-extrabold tracking-tight">Ritual<span className="ml-1 text-[10px] font-semibold tracking-normal text-muted">STUDIO</span></span>
+          <span className="font-display text-xl font-extrabold tracking-tight">Ritual</span>
         </div>
         <nav aria-label="Main" className="relative mt-4 flex flex-col gap-1">
           <span aria-hidden className="btn-glow absolute inset-x-0 top-0 h-12 rounded-2xl transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]" style={{ transform: `translateY(${index * 52}px)` }} />
@@ -93,10 +93,7 @@ export function Shell({ tab, go, onLock, children }: { tab: Tab; go: (t: Tab) =>
         <div className="mt-auto space-y-2">
           <button type="button" onClick={() => actions.open({ type: "vibe" })} className="w-full rounded-3xl bg-surface-2 p-3 text-left">
             <p className="flex items-center gap-2 text-sm font-bold">
-              <span className="relative grid h-3 w-3 place-items-center">
-                <span className="animate-ping-soft absolute h-3 w-3 rounded-full bg-[var(--a1)]" />
-                <span className="h-3 w-3 rounded-full bg-[var(--a1)]" />
-              </span>
+              <MiniOrb size={18} tone="warn" label="Your state" />
               {state.label}
               <span className="ml-auto font-display text-lg tabular-nums">{score}</span>
             </p>
@@ -107,8 +104,8 @@ export function Shell({ tab, go, onLock, children }: { tab: Tab; go: (t: Tab) =>
               <div className="h-full rounded-full bg-gradient-to-r from-[#ffd76b] via-[#ff5c93] to-[#8b5cf6]" style={{ width: `${rank.progress * 100}%` }} />
             </div>
           </button>
-          <p className="flex items-center gap-2 px-3 text-xs text-muted"><span className={cn("h-1.5 w-1.5 rounded-full", online ? "bg-good" : "bg-muted")} />{online ? "Connected" : "Offline"} · your device</p>
-        <div className="flex justify-between px-1">
+          <p className="flex items-center gap-2 px-3 text-xs text-muted"><MiniOrb size={12} tone={online ? "good" : "muted"} calm />{online ? "Connected" : "Offline"} · your device</p>
+          <div className="flex justify-between px-1">
             <ThemeButton />
             <button type="button" aria-label={data.settings.sound ? "Mute sounds" : "Turn sounds on"} onClick={() => setSettings({ sound: !data.settings.sound })} className={roundButton}>
               {data.settings.sound ? <Volume2 className="h-5 w-5" /> : <VolumeX className="h-5 w-5" />}

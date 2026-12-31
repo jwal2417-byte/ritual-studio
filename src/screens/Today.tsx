@@ -18,11 +18,10 @@ import { currentPhase, dayOf, evaluateLimits, fmtR, replayCandidate, ruleOfDay, 
 import { rollReward } from "../lib/rewards";
 import { sfx } from "../lib/sound";
 import { dismissTip, setCelebrated, toggleCheck, useData } from "../lib/store";
-import { liveHeadline, type Headline } from "../lib/headline";
-import { useNow as _useNow } from "../components/actions";
 import type { Phase, Settings } from "../types";
 import { cn } from "../utils/cn";
 import { WeeklyLetterButton } from "../components/Insights";
+import { liveHeadline, type Headline } from "../lib/headline";
 
 export function Today({ onReview, onFocus }: { onReview: () => void; onFocus: () => void }) {
   const data = useData();
@@ -66,7 +65,7 @@ export function Today({ onReview, onFocus }: { onReview: () => void; onFocus: ()
           {new Date(now).toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" })}
           {!resting && (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-2 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-ink">
-              <span className={cn("h-1.5 w-1.5 rounded-full", phase === "in" ? "bg-good" : phase === "pre" ? "bg-accent" : "bg-violet")} />
+              <MiniOrb size={14} tone={phase === "in" ? "good" : phase === "pre" ? "warn" : "violet"} calm={phase !== "in"} />
               {PHASE_LABEL[phase]}
             </span>
           )}
@@ -117,18 +116,15 @@ function Hero({ rings, state }: { rings: RingsData; state: VibeState }) {
   const actions = useActions();
   const touchY = useRef(0);
   const legend = [
-    { name: "Mind", note: rings.mindLabel, dot: "bg-gradient-to-br from-[#ffd76b] to-[#ff8a1f]" },
-    { name: "Routine", note: rings.routineLabel, dot: "bg-gradient-to-br from-[#ff6cb0] to-[#9b6bff]" },
-    { name: "Control", note: rings.controlLabel, dot: "bg-gradient-to-br from-[#38e1ff] to-[#2ff0a8]" },
+    { name: "Mind", note: rings.mindLabel, tone: "mind" },
+    { name: "Routine", note: rings.routineLabel, tone: "routine" },
+    { name: "Control", note: rings.controlLabel, tone: "control" },
   ];
   return (
     <Card i={0} className="relative overflow-hidden">
       <div className="flex items-center justify-between">
         <button type="button" onClick={() => actions.open({ type: "vibe" })} className="flex min-h-9 items-center gap-2 rounded-full bg-surface-2 pl-3 pr-2 text-sm font-bold">
-          <span className="relative grid h-2.5 w-2.5 place-items-center">
-            <span className="animate-ping-soft absolute h-2.5 w-2.5 rounded-full bg-[var(--a1)]" />
-            <span className="h-2.5 w-2.5 rounded-full bg-[var(--a1)]" />
-          </span>
+          <MiniOrb size={16} tone="warn" label="Your state" />
           {state.label}
           <ChevronRight className="h-4 w-4 text-muted" />
         </button>
@@ -150,41 +146,6 @@ function Hero({ rings, state }: { rings: RingsData; state: VibeState }) {
         <Rings values={[rings.mind, rings.routine, rings.control]} size={232} stroke={12}>
           <div className="relative grid place-items-center">
             <Orb vibe={state.vibe} size={138} />
-            {/* A tiny realistic cowboy hat riding the living orb. */}
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 180 100"
-              className="pointer-events-none absolute left-1/2 top-[2%] z-10 w-[112px] -translate-x-1/2 -rotate-[9deg] drop-shadow-[0_8px_7px_rgba(10,4,20,0.55)]"
-            >
-              <defs>
-                <linearGradient id="cowboy-leather" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0" stopColor="#b8793e" />
-                  <stop offset="0.28" stopColor="#8d5129" />
-                  <stop offset="0.68" stopColor="#60351d" />
-                  <stop offset="1" stopColor="#3b2117" />
-                </linearGradient>
-                <linearGradient id="hat-brim" x1="0" y1="0" x2="0.8" y2="1">
-                  <stop offset="0" stopColor="#c18a50" />
-                  <stop offset="0.25" stopColor="#87512e" />
-                  <stop offset="0.7" stopColor="#5a321f" />
-                  <stop offset="1" stopColor="#2e1b13" />
-                </linearGradient>
-                <linearGradient id="hat-band" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0" stopColor="#e1b36e" />
-                  <stop offset="0.5" stopColor="#a46a35" />
-                  <stop offset="1" stopColor="#6d3e20" />
-                </linearGradient>
-              </defs>
-              <path d="M13 66 C31 53 51 49 72 52 C103 47 133 53 167 68 C148 83 119 91 87 90 C54 90 28 81 13 66Z" fill="url(#hat-brim)" stroke="#382015" strokeWidth="3" />
-              <path d="M27 65 C44 58 59 56 76 58 C103 54 126 60 151 69" fill="none" stroke="#d2a06a" strokeWidth="2.2" opacity="0.72" />
-              <path d="M48 61 C45 45 48 25 65 13 C77 5 97 6 111 16 C124 26 128 44 125 61 C103 68 73 68 48 61Z" fill="url(#cowboy-leather)" stroke="#432719" strokeWidth="3" />
-              <path d="M66 14 C79 6 96 8 108 17 C99 28 98 39 103 59 C88 62 70 61 57 58 C63 42 63 26 66 14Z" fill="#c18a50" opacity="0.22" />
-              <path d="M49 58 C73 64 103 65 125 58 L127 67 C103 75 72 74 46 66Z" fill="url(#hat-band)" stroke="#4b2b1b" strokeWidth="2" />
-              <path d="M57 62 C77 68 102 68 119 62" fill="none" stroke="#f0c987" strokeWidth="1.8" strokeDasharray="3 4" opacity="0.9" />
-              <path d="M66 17 C75 12 91 12 102 18" fill="none" stroke="#e2b17a" strokeWidth="2" strokeLinecap="round" opacity="0.7" />
-              <path d="M14 66 C40 77 65 83 89 82 C119 81 145 73 166 68" fill="none" stroke="#2d1a11" strokeWidth="2.5" opacity="0.65" />
-              <ellipse cx="87" cy="64" rx="39" ry="6" fill="#170d0a" opacity="0.18" />
-            </svg>
             <div className="absolute inset-0 grid place-content-center text-center text-white [text-shadow:0_2px_14px_rgb(30_0_40/0.65)]">
               <span className="font-display text-5xl font-extrabold leading-none tracking-tighter tabular-nums">
                 <CountUp value={rings.score} />
@@ -198,7 +159,7 @@ function Hero({ rings, state }: { rings: RingsData; state: VibeState }) {
         {legend.map((l) => (
           <li key={l.name} className="rounded-2xl bg-surface-2/70 px-2 py-2 text-center">
             <p className="flex items-center justify-center gap-1.5 text-xs font-bold">
-              <span className={cn("h-2.5 w-2.5 rounded-full", l.dot)} /> {l.name}
+              <MiniOrb size={16} tone={l.tone} calm /> {l.name}
             </p>
             <p className="mt-0.5 text-[11px] tabular-nums text-muted">{l.note}</p>
           </li>
@@ -379,8 +340,9 @@ function RuleOfDay() {
   if (!r) return null;
   return (
     <div className="animate-rise mb-3 flex items-start gap-3 rounded-[24px] border border-line bg-surface-2/60 px-4 py-3">
-      <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#ffd76b] to-[#ff7a45] text-[#2a1200]">
-        <Sparkles className="h-4 w-4" />
+      <span className="relative mt-0.5 grid h-9 w-9 shrink-0 place-items-center text-[#2a1200]">
+        <MiniOrb size={36} tone="warn" calm className="absolute inset-0" />
+        <Sparkles className="relative h-4 w-4" />
       </span>
       <div className="min-w-0">
         <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-muted">Rule of the day</p>
@@ -512,14 +474,7 @@ function Checklist({ phase }: { phase: Phase }) {
                 <span className={cn("grid h-8 w-8 shrink-0 place-items-center rounded-full transition", on && "tick-sweep")}>
                   <MiniOrb size={on ? 26 : 22} done={on} calm={!on} label={on ? "Done" : "Tap to check"} />
                 </span>
-                <span
-                  className={cn(
-                    "text-sm font-medium transition duration-500",
-                    on && "task-done text-muted opacity-40",
-                  )}
-                >
-                  {c.text}
-                </span>
+                <span className={cn("text-sm font-medium transition duration-500", on && "task-done text-muted opacity-40")}>{c.text}</span>
               </button>
             </li>
           );
